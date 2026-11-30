@@ -1,4 +1,22 @@
 - commits:
+    - subject: Support boolean and date literals in keys
+      hash: 050c5bf49ebe81ad62a6941dec476646520e3c52
+      body: |
+        Keys only accepted numbers, quoted text and parameter aliases, so ids
+        such as `/model(true)` or `/model(a=1,b=datetime'2012-12-03T07:16:23Z')`
+        failed to parse. `KeyBind` now also accepts `true`/`false` and
+        `date'...'`/`datetime'...'`, bound the same way as in `$filter`.
+
+        `null` is still rejected: a null key only identifies a single row with a
+        `NULLS NOT DISTINCT` unique index, which needs more work downstream.
+      footer:
+        Change-type: minor
+        change-type: minor
+      author: Pagan Gazzard
+  version: 4.5.0
+  title: ""
+  date: 2026-11-30T15:06:52.734Z
+- commits:
     - subject: Only accept OData identifiers as names
       hash: b9dd75bb8c9db9e700617ca91ba9c4f522a1b89a
       body: |
