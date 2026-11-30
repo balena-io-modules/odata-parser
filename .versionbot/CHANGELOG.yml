@@ -1,4 +1,26 @@
 - commits:
+    - subject: Only accept OData identifiers as names
+      hash: b9dd75bb8c9db9e700617ca91ba9c4f522a1b89a
+      body: |
+        `ResourceName` accepted anything that isn't a reserved URI character, so
+        names such as `model-name`, `a.b`, `mo'del` or `1model` parsed even
+        though no model can have them. Accepting `'` in particular let names
+        start with what looks like a literal, eg `date'2012-12-03'x`.
+
+        It now matches `odataIdentifier` from the OData ABNF: a letter or `_`,
+        then at most 127 letters, digits or `_`. The ABNF also allows non-ASCII
+        Unicode letters, which are left out as model names are ASCII.
+
+        Content-ID references (`$1`) used `ResourceName` too, but a Content-ID
+        is `request-id` in the ABNF, so they now accept unreserved characters.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+  version: 4.4.6
+  title: ""
+  date: 2026-11-30T13:49:21.313Z
+- commits:
     - subject: Stop `null`/`true`/`false` matching the start of longer names
       hash: ee29267f72a2e2e42c168cbbe38da50ddb5bd11e
       body: |
