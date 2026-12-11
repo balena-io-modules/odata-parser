@@ -1,4 +1,16 @@
 - commits:
+    - subject: Update dependency lint-staged to v17.7.0
+      hash: 229ef2f185c10adda8cd4c8d9be7b1987ca0f385
+      body: |
+        Update lint-staged from 17.6.0 to 17.7.0
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+  version: 4.5.1
+  title: ""
+  date: 2026-12-11T23:08:29.369Z
+- commits:
     - subject: Support boolean and date literals in keys
       hash: 050c5bf49ebe81ad62a6941dec476646520e3c52
       body: |
