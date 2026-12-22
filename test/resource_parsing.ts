@@ -175,6 +175,7 @@ describe('Resource Parsing', function () {
 		const isoDate = encodeURIComponent(date.toISOString());
 		const keys = [
 			['true', ['Boolean', true]],
+			['True', ['Boolean', true]],
 			['false', ['Boolean', false]],
 			[`date'${isoDate}'`, ['Date', date.getTime()]],
 			[`datetime'${isoDate}'`, ['Date Time', date.getTime()]],
@@ -274,7 +275,6 @@ describe('Resource Parsing', function () {
 			'truex',
 			'falsex',
 			'NULL',
-			'True',
 			"datetime'invalid'",
 			"date'invalid'",
 		]) {

@@ -9,6 +9,33 @@
 		}
 	}
 
+	function parseBareDate(text) {
+		const match = /^(-?\d{4,})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|([+-])(\d{2}):(\d{2})))?$/i.exec(decodeURIComponent(text));
+		if (match == null) {
+			return null;
+		}
+		const [, yearText, monthText, dayText, hourText, minuteText, secondText, fractionText, , offsetSign, offsetHourText, offsetMinuteText] = match;
+		const year = Number(yearText);
+		const month = Number(monthText);
+		const day = Number(dayText);
+		const hour = Number(hourText ?? 0);
+		const minute = Number(minuteText ?? 0);
+		const second = Number(secondText ?? 0);
+		const offsetHour = Number(offsetHourText ?? 0);
+		const offsetMinute = Number(offsetMinuteText ?? 0);
+		if (offsetHour > 23 || offsetMinute > 59) {
+			return null;
+		}
+		const date = new Date(0);
+		date.setUTCFullYear(year, month - 1, day);
+		date.setUTCHours(hour, minute, Math.min(second, 59), Number((fractionText ?? '').padEnd(3, '0').slice(0, 3)));
+		if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day || date.getUTCHours() !== hour || date.getUTCMinutes() !== minute || second > 60 || !Number.isFinite(date.getTime())) {
+			return null;
+		}
+		const offset = (offsetSign === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute) * 60000;
+		return [hourText == null ? 'Date' : 'Date Time', date.getTime() + (second === 60 ? 1000 : 0) - offset];
+	}
+
 	const methods = new Map(Object.entries({
 		cast: [ 1, 2 ],
 		ceiling: 1,
@@ -133,13 +160,13 @@ Dollar '$ query options' =
 ParameterAliasOption =
 	'@' name:Text '='
 	value:(
-		n:Number
+		Date
+	/	n:Number
 		{ return [ 'Real', n ] }
 	/	b:Boolean
 		{ return [ 'Boolean', b ] }
 	/	s:QuotedText
 		{ return [ 'Text', s ] }
-	/	Date
 	)
 	&{ return !binds['@' + name] }
 	{
@@ -152,17 +179,17 @@ OperationParam =
 	{ return [ name, value ] }
 
 SortOption =
-	'orderby='
+	'orderby='i
 	properties:SortProperty|1..,','|
 	{ return [ '$orderby', { properties } ] }
 
 SortProperty =
 	property:PropertyPath
 	order:(
-		boundary
+		(space / '\t')+
 		@(
-			'asc'
-		/	'desc'
+			'asc'i { return 'asc' }
+		/	'desc'i { return 'desc' }
 		)
 	/	'' { return 'desc' }
 	)
@@ -291,10 +318,10 @@ FilterByValue =
 
 PrimitiveValue =
 		QuotedTextBind
+	/	DateBind
 	/	NumberBind
 	/	BooleanBind
 	/	Null
-	/	DateBind
 	/	Duration
 	/	LambdaPropertyPath
 	/	PropertyPath
@@ -328,13 +355,13 @@ ListPrimitive =
 		'(' spaces @ListPrimitive spaces ')'
 	/	text:QuotedText
 		{ return [ 'Text', text ] }
+	/	Date
 	/	n:Number
 		{ return [ 'Real', n ] }
 	/	b:Boolean
 		{ return [ 'Boolean', b ] }
 	/	Null
 		{ return [ 'Null' ] }
-	/	Date
 
 FilterMethodCallExpression =
 	methodName:$[a-z]+
@@ -465,10 +492,10 @@ NamedKeyBind =
 	name:ResourceName '=' value:KeyBind
 	{ return [ name, value ] }
 KeyBind =
-		NumberBind
+		DateBind
+	/	NumberBind
 	/	QuotedTextBind
 	/	BooleanBind
-	/	DateBind
 	// `null` is deliberately not accepted, a null key would need a unique index with `NULLS NOT DISTINCT` to identify
 	// a single row
 	/	ParameterAlias
@@ -543,7 +570,11 @@ ResourceName =
 	$([a-zA-Z_] [a-zA-Z0-9_]|0..127|)
 
 Number =
-	sign:Sign
+		'NaN'i !ResourceName
+		{ return NaN }
+	/	sign:Sign 'INF'i !ResourceName
+		{ return sign === '-' ? -Infinity : Infinity }
+	/	sign:Sign
 	d:$(
 		[0-9]+
 		(
@@ -579,10 +610,10 @@ Null =
 	{ return null }
 
 Boolean =
-		'true'
+		'true'i
 		!ResourceName
 		{ return true }
-	/	'false'
+	/	'false'i
 		!ResourceName
 		{ return false }
 
@@ -691,7 +722,7 @@ UnsignedIntegerBind =
 	{ return Bind(['Integer', n]) }
 
 Date =
-	type:(
+		type:(
 		'datetime'
 		{ return 'Date Time' }
 	/	'date'
@@ -703,6 +734,16 @@ Date =
 	)
 	!{ return isNaN(date) }
 	{ return [type, date] }
+	/	value:$(
+		'-'? [0-9]|4..| '-' [0-9]|2| '-' [0-9]|2|
+		(
+			'T'i [0-9]|2| (':' / '%3A'i) [0-9]|2|
+			(((':' / '%3A'i) [0-9]|2| ('.' [0-9]+)?)?)
+			('Z'i / ('+' / '%2B'i / '-') [0-9]|2| (':' / '%3A'i) [0-9]|2|)
+		)?
+	)
+	&{ return parseBareDate(value) != null }
+	{ return parseBareDate(value) }
 
 DateBind =
 	d:Date

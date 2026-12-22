@@ -14,6 +14,18 @@ export default (test: TestFn) => {
 			});
 		});
 
+		test('$OrderBy=Property', function (result) {
+			it('accepts a mixed-case option name', () => {
+				assert.equal(result.options.$orderby.properties[0].name, 'Property');
+			});
+		});
+
+		test('$orderby=Property\tASC', function (result) {
+			it('accepts a tab before a mixed-case direction', () => {
+				assert.equal(result.options.$orderby.properties[0].order, 'asc');
+			});
+		});
+
 		test('$orderby=PropertyOne,PropertyTwo', function (result) {
 			it('sort options are present on the result', () => {
 				assert.notEqual(result.options.$orderby, null);
