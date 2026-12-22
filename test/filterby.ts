@@ -93,6 +93,11 @@ export default function (test: TestFn) {
 		operandTest('eq', "''''", "'");
 		operandTest('eq', true);
 		operandTest('eq', false);
+		operandTest('eq', 'tRUe', true);
+		operandTest('eq', 'FALSE', false);
+		operandTest('eq', 'NaN', NaN);
+		operandTest('eq', 'INF', Infinity);
+		operandTest('eq', '-INF', -Infinity);
 		operandTest('eq', null);
 
 		const duration = function (obj: Duration) {
@@ -153,6 +158,21 @@ export default function (test: TestFn) {
 		test(
 			`$filter=Foo eq datetime'${isoDate}'`,
 			[['Date Time', date.getTime()]],
+			testFunc,
+		);
+		test(
+			'$filter=Foo eq 2012-09-03',
+			[['Date', Date.UTC(2012, 8, 3)]],
+			testFunc,
+		);
+		test(
+			'$filter=Foo eq 2012-09-03T22:09:02Z',
+			[['Date Time', Date.parse('2012-09-03T22:09:02Z')]],
+			testFunc,
+		);
+		test(
+			'$filter=Foo eq 2012-09-03T23%3A59%2B01%3A00',
+			[['Date Time', Date.parse('2012-09-03T23:59+01:00')]],
 			testFunc,
 		);
 	});
